@@ -57,6 +57,14 @@ def main() -> int:
         with open(out_path, "w", encoding="utf-8") as f:
             f.write(text)
 
+    # Read-back check: the written artifact must match the entry text
+    # byte for byte, or the run is a failure.
+    with open(out_path, "r", encoding="utf-8") as f:
+        if f.read() != text:
+            print("ERROR: read-back of entry.txt does not match the "
+                  "entry text", file=sys.stderr)
+            return 1
+
     print(f"Wrote {out_path} ({len(text)} chars, {len(encoded)} bytes)")
     print(text)
     return 0
