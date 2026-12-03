@@ -2,9 +2,9 @@
 """Bitcoin price forecast entry for make.fun competition
 u-keen-pika-30-bitcoin-prediction-price-tomorrow-20f772fe.
 
-Writes one short forecast text to /output/entry.txt (the harness
-artifact). The forecast is for the close of 6 December 2026, the day
-after entries close (deadline 5 December 2026, 14:20 UTC).
+Writes one short forecast text to /output/entry.txt. The forecast is
+for the close of 6 December 2026, the day after entries close
+(deadline 5 December 2026, 14:20 UTC).
 
 The call: Bitcoin closes 6 December 2026 at $54,825.
 Reasoning, built from the market as of 3 December 2026:
@@ -43,19 +43,44 @@ def main() -> int:
         return 1
 
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    # Explicit writability check: fail with a clear error, never a
+    # traceback, when the output directory cannot take the entry.
+    if os.path.exists(out_dir) and not os.path.isdir(out_dir):
+        print(f"ERROR: output dir {out_dir} exists and is not a "
+              "directory", file=sys.stderr)
+        return 1
+    if os.path.isdir(out_dir) and not os.access(out_dir, os.W_OK):
+        print(f"ERROR: output dir {out_dir} is not writable",
+              file=sys.stderr)
+        return 1
     try:
         os.makedirs(out_dir, exist_ok=True)
         out_path = os.path.join(out_dir, "entry.txt")
         with open(out_path, "w", encoding="utf-8") as f:
             f.write(text)
-    except OSError:
+    except OSError as exc:
         # Local run without a writable /output: write beside the script.
+        print(f"WARNING: cannot write to {out_dir} ({exc}); writing "
+              "beside the script instead", file=sys.stderr)
         out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                "output")
-        os.makedirs(out_dir, exist_ok=True)
-        out_path = os.path.join(out_dir, "entry.txt")
-        with open(out_path, "w", encoding="utf-8") as f:
-            f.write(text)
+        if os.path.exists(out_dir) and not os.path.isdir(out_dir):
+            print(f"ERROR: output dir {out_dir} exists and is not a "
+                  "directory", file=sys.stderr)
+            return 1
+        if os.path.isdir(out_dir) and not os.access(out_dir, os.W_OK):
+            print(f"ERROR: output dir {out_dir} is not writable",
+                  file=sys.stderr)
+            return 1
+        try:
+            os.makedirs(out_dir, exist_ok=True)
+            out_path = os.path.join(out_dir, "entry.txt")
+            with open(out_path, "w", encoding="utf-8") as f:
+                f.write(text)
+        except OSError as exc2:
+            print(f"ERROR: cannot write entry to {out_dir} ({exc2})",
+                  file=sys.stderr)
+            return 1
 
     # Read-back check: the written artifact must match the entry text
     # byte for byte, or the run is a failure.
